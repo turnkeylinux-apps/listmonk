@@ -1,6 +1,7 @@
 # Listmonk server image draft
 
-Status: design draft. No server image has been built or accepted.
+Status: an experimental ISO was built and inspected, but was not booted or
+accepted. A source-built Proxmox first-use journey remains open.
 
 ## User outcome
 
@@ -74,20 +75,20 @@ restart and a supported backup and restore.
 - Expose the admin UI and subscription routes through HTTPS. Check the
   upstream route guidance before adding any proxy authentication or access
   rules, because public subscription and unsubscribe links must still work.
-- Include the app's build source under `/usr/src/listmonk` when the shared
-  source-bundling change is available. Record the exact source used in each
-  build and keep secrets and user data out of the image.
+- Include the app's build source and customization skill under
+  `/usr/src/turnkey-listmonk`, with the shared Core skill under
+  `/usr/src/turnkey-core`. Record the exact source used in each build and keep
+  secrets and user data out of the image.
 
 ## Candidate upstream identity
 
-Official Listmonk release 6.2.0 is a candidate, not an accepted release input.
-The upstream release page identifies commit `ef0a758` and its Linux amd64
-archive has published SHA-256
+The user has whitelisted the official Listmonk 6.2.0 Linux amd64 release
+archive for an isolated QA build. Its published SHA-256 is
 `ce78c89d8aac0df3ffe0e110b008e7bb5dae13e6ad0c57b43aa7094971e8698e`.
-Verify the downloaded bytes against the publisher's release metadata in the
-build environment, confirm current supported version and provenance, and
-record the full source commit before using this input. Do not use a floating
-latest or nightly artifact.
+Verify those bytes before installation and record their provenance. The
+upstream release page identifies commit `ef0a758`; resolve the full source
+identity when establishing release provenance. Do not use a floating latest
+or nightly artifact.
 
 The official Listmonk release is the requested application's own upstream,
 not a general approval to install other GitHub projects. Use canonical Debian
