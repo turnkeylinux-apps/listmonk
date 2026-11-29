@@ -1,0 +1,17 @@
+[Unit]
+Description=Listmonk mailing list manager
+After=network.target postgresql.service
+Requires=postgresql.service
+ConditionPathExists=/etc/listmonk/ready
+
+[Service]
+Type=simple
+User=listmonk
+Group=listmonk
+WorkingDirectory=/var/lib/listmonk
+ExecStart=/usr/local/bin/listmonk --config /etc/listmonk/config.toml
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

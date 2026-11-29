@@ -1,0 +1,14 @@
+[app]
+address = "127.0.0.1:9000"
+
+[db]
+host = "/var/run/postgresql"
+port = 5432
+user = "listmonk"
+password = ""
+database = "listmonk"
+ssl_mode = "disable"
+max_open = 25
+max_idle = 25
+max_lifetime = "300s"
+params = ""
