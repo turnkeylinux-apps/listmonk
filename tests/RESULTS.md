@@ -1,5 +1,30 @@
 # Listmonk firstboot prototype evidence
 
+## Generated headless setup and interactive terminal
+
+On 29 November 2026, a credential-free Debian Bookworm LibreSBX sandbox ran
+17 focused tests against the changed helper and real firstboot hook. They
+covered generated-placeholder deferral, explicit and edited preseeds,
+noninteractive missing values, terminal preservation, setup retry and
+provisioning-environment isolation. A separate pseudo-terminal fixture drove
+the actual Debian `dialog` and inithooks dialog wrapper through password,
+confirmation, address and email prompts; the database operation was stubbed.
+Both runs exited 0. The dialog fixture used Bookworm's `python3-dialog` 3.5.1,
+so the actual Trixie image and first SSH still require acceptance. Synthetic
+credentials only were used. Retained logs and source hashes are in
+`/home/z/projects/turnkey-release-state/qa-listmonk-candidate-build/` as
+`firstboot-focused-tests.log` and `real-dialog-pty.log`.
+
+The exact tested helper, hook and focused fixture SHA-256 values, respectively:
+
+```text
+e910681413d439575a5895469cbcba98fb709266647c9f9d1b78c345ce98ef1f
+74171fde5e523db858fcbdee84bf7e331201f959fb14c321fa03503d1dd62ad9
+f186ceadf2ec4340ae972f7b80191187bf2e80dbbe47415b46bcb72e6a20bb8f
+7e935fed3b2aab682e7f13457a72c6ee93299ad6ba50dd75af6cf3df60d09a1c
+ccac71707a3067600a81131c0361958d6a48b8c9ecaa91eea18d3fe4fb0f2a3c
+```
+
 On 27 November 2026, a disposable Debian 13 container in LibreSBX ran
 `tests/live-firstboot.sh` with PostgreSQL 17, nginx, Python and the official
 Listmonk 6.2.0 Linux amd64 binary. The binary archive matched upstream's

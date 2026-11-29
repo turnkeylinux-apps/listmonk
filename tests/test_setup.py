@@ -1,5 +1,6 @@
 import importlib.machinery
 import importlib.util
+import os
 import tempfile
 import unittest
 import sys
@@ -72,9 +73,65 @@ class SetupTest(unittest.TestCase):
         first = run.call_args_list[0]
         self.assertNotIn('safe-password', first.args[0])
         self.assertEqual(first.kwargs['env']['LISTMONK_ADMIN_PASSWORD'], 'safe-password')
+        for name in ('ROOT_PASS', 'DB_PASS', 'HUB_APIKEY'):
+            self.assertNotIn(name, first.kwargs['env'])
         start.assert_called_once_with()
         self.cache.write.assert_any_call('APP_DOMAIN', 'news.example.org')
         self.cache.write.assert_any_call('APP_EMAIL', 'admin@example.org')
+
+    def test_installer_does_not_inherit_provisioning_credentials(self):
+        with mock.patch.dict(os.environ, {'ROOT_PASS': 'root-sentinel',
+                                          'DB_PASS': 'db-sentinel',
+                                          'HUB_APIKEY': 'hub-sentinel'}), \
+                mock.patch.object(setup, 'db_exists', side_effect=[False, False]), \
+                mock.patch.object(setup, 'psql'), \
+                mock.patch.object(setup, 'initial_settings'), \
+                mock.patch.object(setup, 'verify_admin', return_value=True), \
+                mock.patch.object(setup, 'verify_configuration', return_value=True), \
+                mock.patch.object(setup, 'start_service'), \
+                mock.patch.object(setup.subprocess, 'run') as run:
+            setup.setup('owner-password', 'news.example.org', 'admin@example.org')
+        env = run.call_args_list[0].kwargs['env']
+        self.assertEqual(env['LISTMONK_ADMIN_PASSWORD'], 'owner-password')
+        self.assertEqual(env['LISTMONK_db__database'], 'listmonk_setup')
+        self.assertTrue({'ROOT_PASS', 'DB_PASS', 'HUB_APIKEY'}.isdisjoint(env))
+
+    def test_complete_preseed_uses_password_fd_without_terminal(self):
+        reader, writer = os.pipe()
+        os.write(writer, b'owner-password\n')
+        os.close(writer)
+        with mock.patch.object(sys, 'argv', ['listmonk-setup', '--pass-fd', str(reader),
+                '--domain', 'news.example.org', '--email', 'admin@example.org']), \
+                mock.patch.object(sys.stdin, 'isatty', return_value=False), \
+                mock.patch.object(setup, 'setup') as invoke:
+            setup.main()
+        invoke.assert_called_once_with('owner-password', 'news.example.org', 'admin@example.org')
+
+    def test_missing_preseed_without_terminal_fails_without_dialog(self):
+        with mock.patch.object(sys, 'argv', ['listmonk-setup', '--domain', 'DEFAULT']), \
+                mock.patch.object(sys.stdin, 'isatty', return_value=False), \
+                mock.patch.object(setup, 'setup') as invoke:
+            with self.assertRaises(SystemExit) as stopped:
+                setup.main()
+        self.assertEqual(stopped.exception.code, 1)
+        invoke.assert_not_called()
+
+    def test_interactive_address_and_email_prompt_with_password_fd(self):
+        reader, writer = os.pipe()
+        os.write(writer, b'owner-password\n')
+        os.close(writer)
+        dialog = mock.Mock()
+        dialog.get_input.return_value = 'news.example.org'
+        dialog.get_email.return_value = 'admin@example.org'
+        module = types.ModuleType('libinithooks.dialog_wrapper')
+        module.Dialog = mock.Mock(return_value=dialog)
+        with mock.patch.dict(sys.modules, {'libinithooks.dialog_wrapper': module}), \
+                mock.patch.object(sys, 'argv', ['listmonk-setup', '--pass-fd', str(reader),
+                                               '--domain', 'DEFAULT']), \
+                mock.patch.object(sys.stdin, 'isatty', return_value=True), \
+                mock.patch.object(setup, 'setup') as invoke:
+            setup.main()
+        invoke.assert_called_once_with('owner-password', 'news.example.org', 'admin@example.org')
 
     def test_failed_start_retries_without_reinstalling(self):
         with mock.patch.object(setup, 'db_exists', side_effect=[False, False]) as exists, \

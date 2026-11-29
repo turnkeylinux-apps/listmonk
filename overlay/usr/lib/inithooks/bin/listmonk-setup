@@ -130,9 +130,12 @@ def setup(password, domain, email):
             # Only our private, never-published staging database is retried.
             psql('postgres', 'DROP DATABASE listmonk_setup WITH (FORCE);')
         psql('postgres', 'CREATE DATABASE listmonk_setup OWNER listmonk;')
-        env = os.environ.copy()
-        env.update(LISTMONK_ADMIN_USER='admin', LISTMONK_ADMIN_PASSWORD=password,
-                   LISTMONK_db__database=STAGE_DB, HOME='/var/lib/listmonk')
+        # The installer runs as listmonk and must not inherit root-only
+        # provisioning credentials from the firstboot environment.
+        env = {'PATH': '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
+               'HOME': '/var/lib/listmonk', 'USER': 'listmonk', 'LOGNAME': 'listmonk',
+               'LANG': 'C.UTF-8', 'LISTMONK_ADMIN_USER': 'admin',
+               'LISTMONK_ADMIN_PASSWORD': password, 'LISTMONK_db__database': STAGE_DB}
         subprocess.run(['/usr/local/bin/listmonk', '--install', '--yes',
                         '--idempotent', '--config', CONFIG], user='listmonk',
                        group='listmonk', extra_groups=[], cwd='/var/lib/listmonk',
@@ -159,14 +162,24 @@ def setup(password, domain, email):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--pass-stdin', action='store_true')
+    password_input = parser.add_mutually_exclusive_group()
+    password_input.add_argument('--pass-stdin', action='store_true')
+    password_input.add_argument('--pass-fd', type=int)
     parser.add_argument('--domain', default='')
     parser.add_argument('--email', default='')
     args = parser.parse_args()
     password = ''
-    if not READY.exists() and args.pass_stdin:
-        password = sys.stdin.readline().rstrip('\r\n')
+    if not READY.exists():
+        if args.pass_stdin:
+            password = sys.stdin.readline().rstrip('\r\n')
+        elif args.pass_fd is not None:
+            with os.fdopen(args.pass_fd, 'r', encoding='utf-8') as stream:
+                password = stream.readline().rstrip('\r\n')
     if not READY.exists() and (not password or not args.domain or args.domain == 'DEFAULT' or not args.email):
+        if not sys.stdin.isatty():
+            print('Listmonk setup needs an administrator password, public address and email; '
+                  'provide them in the preseed or complete setup at first login.', file=sys.stderr)
+            raise SystemExit(1)
         from libinithooks.dialog_wrapper import Dialog
         dialog = Dialog('TurnKey Linux - First boot configuration')
         if not password:
