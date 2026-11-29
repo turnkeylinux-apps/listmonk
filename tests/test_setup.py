@@ -96,6 +96,17 @@ class SetupTest(unittest.TestCase):
         self.assertEqual(env['LISTMONK_db__database'], 'listmonk_setup')
         self.assertTrue({'ROOT_PASS', 'DB_PASS', 'HUB_APIKEY'}.isdisjoint(env))
 
+    def test_psql_does_not_inherit_provisioning_credentials(self):
+        with mock.patch.dict(os.environ, {'ROOT_PASS': 'root-sentinel',
+                                          'DB_PASS': 'db-sentinel',
+                                          'HUB_APIKEY': 'hub-sentinel'}), \
+                mock.patch.object(setup.subprocess, 'run') as run:
+            run.return_value.stdout = '1\n'
+            self.assertEqual(setup.psql('postgres', 'SELECT 1;'), '1')
+        env = run.call_args.kwargs['env']
+        self.assertEqual((env['USER'], env['HOME']), ('postgres', '/var/lib/postgresql'))
+        self.assertTrue({'ROOT_PASS', 'DB_PASS', 'HUB_APIKEY'}.isdisjoint(env))
+
     def test_complete_preseed_uses_password_fd_without_terminal(self):
         reader, writer = os.pipe()
         os.write(writer, b'owner-password\n')

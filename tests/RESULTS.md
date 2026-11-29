@@ -1,5 +1,34 @@
 # Listmonk firstboot prototype evidence
 
+## PostgreSQL and installer privilege boundary
+
+On 29 November 2026, a credential-free disposable Debian Bookworm sandbox
+tested the firstboot hook with synthetic `ROOT_PASS`, `DB_PASS` and
+`HUB_APIKEY` values. Actual privilege-dropped `postgres` and `listmonk`
+processes recorded that none of those variables was present; their database
+and installer commands were fixture stubs. In the same sandbox, Debian
+PostgreSQL 15 accepted real local peer-authenticated queries through the
+changed helper. Eighteen focused tests and the real dialog PTY test passed
+again. This does not establish a Trixie PostgreSQL 17 install or built-image
+acceptance. The sandbox and its synthetic credentials were removed.
+
+The helper, hook, focused setup tests, hook tests, privilege-boundary fixture,
+real PostgreSQL fixture and dialog fixture SHA-256 values, respectively:
+
+```text
+f275754a210d97b00f149036094c5114f56448240b97cdfd29cd2fa26421f76e
+74171fde5e523db858fcbdee84bf7e331201f959fb14c321fa03503d1dd62ad9
+02218152d19d625b33db0b12ad57c11d15e54481948c1a2491e1578241cd91ab
+7e935fed3b2aab682e7f13457a72c6ee93299ad6ba50dd75af6cf3df60d09a1c
+192ca120e6bde5f00300a45d3d76cdf0911a038f5650730186b3c01c55a158ab
+7449faa29e100556b08eb79ccb92217f40ce0df0e4a37ae0351fe5fbf346834a
+ccac71707a3067600a81131c0361958d6a48b8c9ecaa91eea18d3fe4fb0f2a3c
+```
+
+Retained logs are in `/home/z/projects/turnkey-release-state/qa-listmonk-candidate-build/`:
+`firstboot-focused-tests-v2.log`, `privilege-boundary-v2.log`, `real-psql.log`
+and `real-dialog-pty-v2.log`.
+
 ## Generated headless setup and interactive terminal
 
 On 29 November 2026, a credential-free Debian Bookworm LibreSBX sandbox ran

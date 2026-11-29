@@ -3,6 +3,6 @@ turnkey-listmonk-19.1 (1) turnkey; urgency=low
   * Add a Listmonk mailing list server based on Debian 13 and PostgreSQL.
   * Configure initial administrator setup and local mail delivery.
   * Defer generated headless setup until the owner can provide an address,
-    and keep unrelated provisioning secrets out of the app installer.
+    and keep unrelated provisioning secrets out of unprivileged subprocesses.
 
  -- Liraz Siri <liraz@liraz.org>  Fri, 27 Nov 2026 00:00:00 +0000
